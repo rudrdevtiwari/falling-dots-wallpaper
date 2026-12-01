@@ -1,0 +1,64 @@
+{
+  "title": "Falling White Dots Image Wallpaper",
+  "type": "web",
+  "file": "index.html",
+  "description": "Small white balls drop from the top onto a pure black screen to form your portrait or any image, hold for 5 seconds, then drop out the bottom in a continuous loop.",
+  "general": {
+    "properties": {
+      "customimage": {
+        "order": 1,
+        "text": "Custom Image",
+        "type": "file",
+        "value": ""
+      },
+      "invertimage": {
+        "order": 2,
+        "text": "Invert Tones (Negative)",
+        "type": "bool",
+        "value": false
+      },
+      "ballradius": {
+        "order": 3,
+        "text": "White Ball Size (px)",
+        "type": "slider",
+        "min": 1.0,
+        "max": 5.0,
+        "editable": true,
+        "value": 1.5
+      },
+      "spacing": {
+        "order": 4,
+        "text": "Dot Spacing (px)",
+        "type": "slider",
+        "min": 2.8,
+        "max": 14.0,
+        "editable": true,
+        "value": 3.8
+      },
+      "holdduration": {
+        "order": 5,
+        "text": "Hold Duration (seconds)",
+        "type": "slider",
+        "min": 1.0,
+        "max": 20.0,
+        "editable": true,
+        "value": 5.0
+      },
+      "fallspeed": {
+        "order": 6,
+        "text": "Fall Speed",
+        "type": "slider",
+        "min": 0.5,
+        "max": 2.2,
+        "editable": true,
+        "value": 1.0
+      },
+      "hideui": {
+        "order": 7,
+        "text": "Always Hide In-App Overlay UI",
+        "type": "bool",
+        "value": false
+      }
+    }
+  }
+}

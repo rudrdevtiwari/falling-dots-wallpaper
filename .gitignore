@@ -1,0 +1,18 @@
+# Keep personal photos, generated videos & local bundles strictly local (never pushed to GitHub)
+user_image.js
+portrait_cutout.png
+thumbnail.png
+images/
+*.mp4
+*.webm
+wallpaper-standalone.html
+falling-dots-wallpaper.zip
+
+# AI model weights (auto-downloaded on first run if missing)
+models/*.onnx
+
+# Python / OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

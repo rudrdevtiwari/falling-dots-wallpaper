@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Falling White Dots Wallpaper</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="wallpaperCanvas"></canvas>
+
+  <!-- Drag and Drop Overlay -->
+  <div id="dropOverlay">
+    <div class="drop-title">Drop Image(s) Here</div>
+    <div class="drop-sub">PNG, JPG, WebP, or SVG — recreated with falling white balls</div>
+  </div>
+
+  <!-- Auto-Hiding Controls HUD -->
+  <div id="hudRoot">
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      <span id="phaseLabel">Falling from Top</span>
+      <span class="status-sep">•</span>
+      <span id="dotCountLabel">0 balls</span>
+    </div>
+
+    <button id="togglePanelBtn" title="Toggle Settings (Key: H)">
+      <span>Customize / Change Image</span>
+    </button>
+
+    <aside id="controlPanel">
+      <!-- Image Switcher Section -->
+      <div>
+        <div class="section-header">
+          <span>Image Source</span>
+          <span id="imageNameLabel" style="text-transform:none; letter-spacing:0; color:rgba(255,255,255,0.72);">My Portrait</span>
+        </div>
+
+        <div class="upload-zone">
+          <button id="uploadBtn" class="btn btn-primary">+ Choose Image(s)</button>
+          <button id="replayBtn" class="btn" title="Replay Drop Animation">↻ Replay</button>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+
+        <div id="imageGrid" class="image-grid"></div>
+
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 5px;">
+          <label class="toggle-line" title="Automatically strip uniform white/light studio backgrounds when uploading new photos">
+            <span>Auto-Remove White Background</span>
+            <input type="checkbox" id="removeBgToggle" checked />
+          </label>
+          <label class="toggle-line" title="Turn ON only for black-ink logos/icons on white where you want photo-negative inversion">
+            <span>Invert Tones (Negative)</span>
+            <input type="checkbox" id="invertToggle" />
+          </label>
+          <label class="toggle-line" title="Automatically switch to the next image in your gallery after each loop">
+            <span>Cycle All Images Each Loop</span>
+            <input type="checkbox" id="playlistToggle" />
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- White Balls & Image Look -->
+      <div class="control-group">
+        <div class="section-header" style="margin-bottom:0;">White Balls &amp; Detail</div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Dot Mapping Style</span>
+          </div>
+          <div class="segmented" id="modeSegmented">
+            <button type="button" data-mode="stipple" class="active">Stipple Shading</button>
+            <button type="button" data-mode="threshold">Solid Silhouette</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Ball Size (Equal Radius)</span>
+            <span class="control-val" id="ballRadiusVal">1.5 px</span>
+          </div>
+          <input type="range" id="ballRadiusSlider" min="1.0" max="5.0" step="0.1" value="1.5" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Dot Spacing (Density)</span>
+            <span class="control-val" id="spacingVal">3.8 px</span>
+          </div>
+          <input type="range" id="spacingSlider" min="2.8" max="14.0" step="0.2" value="3.8" />
+        </div>
+
+        <div class="control-row" id="thresholdRow" style="display: none;">
+          <div class="control-label">
+            <span>Brightness Cutoff</span>
+            <span class="control-val" id="thresholdVal">45%</span>
+          </div>
+          <input type="range" id="thresholdSlider" min="0.08" max="0.92" step="0.02" value="0.45" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Image Contrast</span>
+            <span class="control-val" id="contrastVal">1.0x</span>
+          </div>
+          <input type="range" id="contrastSlider" min="0.6" max="2.4" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Image Scale &amp; Fit</span>
+            <span class="control-val" id="scaleVal">88%</span>
+          </div>
+          <input type="range" id="scaleSlider" min="0.45" max="1.0" step="0.02" value="0.88" />
+          <div class="segmented" id="fitSegmented" style="margin-top:4px;">
+            <button type="button" data-fit="contain" class="active">Fit Inside</button>
+            <button type="button" data-fit="cover">Fill Screen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Loop & Physics Timing -->
+      <div class="control-group">
+        <div class="section-header" style="margin-bottom:0;">Physics &amp; Loop Timing</div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Hold Completed Image</span>
+            <span class="control-val" id="holdVal">5.0 s</span>
+          </div>
+          <input type="range" id="holdSlider" min="1.0" max="20.0" step="0.5" value="5.0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Fall Speed</span>
+            <span class="control-val" id="speedVal">1.0x</span>
+          </div>
+          <input type="range" id="speedSlider" min="0.5" max="2.2" step="0.1" value="1.0" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <span>Drop Pattern</span>
+          </div>
+          <div class="segmented" id="dropStyleSegmented">
+            <button type="button" data-drop="rain" class="active">Rain</button>
+            <button type="button" data-drop="fill">Sand Fill</button>
+            <button type="button" data-drop="wave">Wave</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Video Loop Exporter -->
+      <div class="export-box">
+        <div class="section-header" style="margin-bottom:0;">Export Video Wallpaper Loop</div>
+        <select id="exportResSelect" class="dark-select">
+          <option value="1920x1080">1920 × 1080 (1080p Desktop)</option>
+          <option value="2560x1440">2560 × 1440 (2K QHD Desktop)</option>
+          <option value="3840x2160">3840 × 2160 (4K UHD Desktop)</option>
+          <option value="1080x1920">1080 × 1920 (Phone Lockscreen)</option>
+        </select>
+        <button id="exportBtn" class="btn">⬇ Export 1 Full Loop Video</button>
+        <div class="progress-bar-wrap" id="exportProgressWrap">
+          <div class="progress-bar-fill" id="exportProgressFill"></div>
+        </div>
+        <div id="exportStatusText" style="font-size:11.5px; color:rgba(255,255,255,0.62); display:none;"></div>
+      </div>
+
+      <div class="hint-footer">
+        UI auto-hides when mouse is idle • Press <kbd>H</kbd> to hide/show • <kbd>F</kbd> Fullscreen • Drag &amp; drop any image anywhere
+      </div>
+    </aside>
+  </div>
+
+  <script src="user_image.js"></script>
+  <script src="presets.js"></script>
+  <script src="storage.js"></script>
+  <script src="engine.js"></script>
+  <script src="exporter.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

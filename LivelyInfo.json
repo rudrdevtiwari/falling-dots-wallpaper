@@ -1,0 +1,14 @@
+{
+  "AppVersion": "1.0.0.0",
+  "Title": "Falling White Dots Image Wallpaper",
+  "Thumbnail": "assets/demo-preview.png",
+  "Preview": "",
+  "Desc": "Small white balls fall from the top on a pitch-black screen to recreate any image, hold for 5 seconds, and fall off the bottom in an endless loop.",
+  "Author": "Custom",
+  "License": "MIT",
+  "Contact": "",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": "--allow-file-access-from-files",
+  "IsAbsolutePath": false
+}
