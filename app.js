@@ -430,8 +430,11 @@
     const v = parseFloat(speedSlider.value);
     speedVal.textContent = `${v.toFixed(1)}x`;
     engine.updateSettings({ fallSpeed: v }, false);
-    engine._prepareFallInTimings();
     persistAppState();
+  });
+
+  speedSlider.addEventListener('change', () => {
+    engine.restartCycle(false);
   });
 
   // Panel Collapse & Auto-Hide Idle Logic

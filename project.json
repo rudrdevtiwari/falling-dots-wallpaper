@@ -46,10 +46,10 @@
       },
       "fallspeed": {
         "order": 6,
-        "text": "Fall Speed",
+        "text": "Falling Balls Speed",
         "type": "slider",
-        "min": 0.5,
-        "max": 2.2,
+        "min": 0.2,
+        "max": 3.0,
         "editable": true,
         "value": 1.0
       },

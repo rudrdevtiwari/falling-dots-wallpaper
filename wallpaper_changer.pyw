@@ -373,10 +373,11 @@ def render_frame_fast(px, py, W, H, ball_r, stamps, k, half_k, sub=4, active_mas
     return cv2.cvtColor(buf[pad:pad + H, pad:pad + W], cv2.COLOR_GRAY2BGR)
 
 
-def render_wallpaper_video_and_update(pil_processed, ball_r, spacing, hold_seconds, progress_cb=None):
+def render_wallpaper_video_and_update(pil_processed, ball_r, spacing, hold_seconds, fall_speed=1.0, progress_cb=None):
     W, H = 1920, 1080
     FPS = 60
     DT = 1.0 / FPS
+    fall_speed = max(0.2, min(3.5, float(fall_speed)))
 
     if progress_cb:
         progress_cb(12, "Mapping isolated human(s) into equal-sized white balls...")
@@ -401,9 +402,9 @@ def render_wallpaper_video_and_update(pil_processed, ball_r, spacing, hold_secon
     rand_c = rng.random(N, dtype=np.float32)
 
     norm_y = np.clip(ty / H, 0.0, 1.0)
-    in_delay = ((1.0 - norm_y) * 0.36 + rand_a * 0.64) * 1.85
+    in_delay = ((1.0 - norm_y) * 0.36 + rand_a * 0.64) * (1.85 / fall_speed)
     height_scale = H / 900.0
-    gravity_in = 1480.0 * height_scale
+    gravity_in = 1480.0 * height_scale * (fall_speed ** 2)
     gravity_blast = 1720.0 * height_scale
 
     for old_f in glob.glob(str(APP_DIR / "custom-wallpaper-*.mp4")):
@@ -427,7 +428,7 @@ def render_wallpaper_video_and_update(pil_processed, ball_r, spacing, hold_secon
         writer.write(black_frame)
 
     y = -(ball_r * 4 + 10) - rand_b * 36.0
-    vy = 120.0 + rand_a * 90.0
+    vy = (120.0 + rand_a * 90.0) * fall_speed
     bounces = np.zeros(N, dtype=np.int32)
     settled = np.zeros(N, dtype=bool)
     t = 0.0
@@ -441,7 +442,7 @@ def render_wallpaper_video_and_update(pil_processed, ball_r, spacing, hold_secon
         y[active] += vy[active] * DT
 
         hit = active & (y >= ty)
-        can_bounce = hit & (bounces == 0) & (vy > 160.0)
+        can_bounce = hit & (bounces == 0) & (vy > 160.0 * fall_speed)
         y[can_bounce] = ty[can_bounce]
         vy[can_bounce] = -vy[can_bounce] * 0.18
         bounces[can_bounce] = 1
@@ -564,8 +565,8 @@ class WallpaperPictureSelectorApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Falling White Balls Wallpaper — Choose Picture")
-        self.root.geometry("850x600")
-        self.root.minsize(800, 560)
+        self.root.geometry("880x660")
+        self.root.minsize(820, 620)
         self.root.configure(bg="#09090b")
 
         self.selected_path = None
@@ -577,6 +578,7 @@ class WallpaperPictureSelectorApp:
         self.invert_var = tk.BooleanVar(value=False)
         self.ball_r_var = tk.DoubleVar(value=1.45)
         self.spacing_var = tk.DoubleVar(value=3.8)
+        self.fall_speed_var = tk.DoubleVar(value=1.0)
         self.hold_var = tk.DoubleVar(value=5.0)
 
         self._build_ui()
@@ -598,83 +600,17 @@ class WallpaperPictureSelectorApp:
         )
         self.preview_label.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
 
-        right = tk.Frame(self.root, bg="#09090b", width=315)
-        right.pack(side=tk.RIGHT, fill=tk.Y, padx=(8, 18), pady=18)
+        right = tk.Frame(self.root, bg="#09090b", width=325)
+        right.pack(side=tk.RIGHT, fill=tk.Y, padx=(8, 18), pady=16)
         right.pack_propagate(False)
 
-        tk.Label(
-            right, text="Wallpaper Studio", bg="#09090b", fg="#ffffff",
-            font=("Segoe UI Semibold", 16), anchor="w"
-        ).pack(fill=tk.X, pady=(0, 2))
-
-        tk.Label(
-            right, text="AI automatically isolates ONLY humans from any indoor or outdoor photo!",
-            bg="#09090b", fg="#a1a1aa", font=("Segoe UI", 9), wraplength=300, justify="left", anchor="w"
-        ).pack(fill=tk.X, pady=(0, 12))
-
-        self.choose_btn = tk.Button(
-            right,
-            text="📂  Choose Any Picture...",
-            command=self.choose_picture,
-            bg="#ffffff",
-            fg="#000000",
-            activebackground="#e4e4e7",
-            activeforeground="#000000",
-            font=("Segoe UI Semibold", 11),
-            relief=tk.FLAT,
-            pady=9,
-            cursor="hand2"
-        )
-        self.choose_btn.pack(fill=tk.X, pady=(0, 5))
-
-        self.file_name_lbl = tk.Label(
-            right, text="Current: Active Wallpaper Portrait", bg="#09090b", fg="#71717a",
-            font=("Segoe UI", 8), anchor="w"
-        )
-        self.file_name_lbl.pack(fill=tk.X, pady=(0, 10))
-
-        # Subject Capture Mode Radio Group
-        tk.Label(
-            right, text="SUBJECT CAPTURE MODE", bg="#09090b", fg="#a1a1aa",
-            font=("Segoe UI Semibold", 8), anchor="w"
-        ).pack(fill=tk.X, pady=(0, 3))
-
-        rb_style = dict(
-            bg="#09090b", fg="#e4e4e7", selectcolor="#18181b",
-            activebackground="#09090b", activeforeground="#ffffff",
-            font=("Segoe UI", 9), anchor="w", cursor="hand2"
-        )
-        tk.Radiobutton(
-            right, text="🧍 Capture Humans Only (AI Cutout)",
-            variable=self.capture_mode_var, value="humans", command=self._refresh_preview, **rb_style
-        ).pack(fill=tk.X)
-        tk.Radiobutton(
-            right, text="🎨 Remove Solid/White BG (Logos/Objects)",
-            variable=self.capture_mode_var, value="solid_bg", command=self._refresh_preview, **rb_style
-        ).pack(fill=tk.X)
-        tk.Radiobutton(
-            right, text="🖼️ Keep Full Picture",
-            variable=self.capture_mode_var, value="full", command=self._refresh_preview, **rb_style
-        ).pack(fill=tk.X, pady=(0, 6))
-
-        tk.Checkbutton(
-            right, text="Invert tones (negative)",
-            variable=self.invert_var, command=self._refresh_preview,
-            bg="#09090b", fg="#a1a1aa", selectcolor="#18181b",
-            activebackground="#09090b", activeforeground="#ffffff",
-            font=("Segoe UI", 8), anchor="w", cursor="hand2"
-        ).pack(fill=tk.X, pady=(0, 8))
-
-        self._make_slider(right, "White Ball Size (px)", self.ball_r_var, 1.0, 3.2, 0.1)
-        self._make_slider(right, "Dot Spacing (lower = more detail)", self.spacing_var, 2.8, 9.0, 0.2)
-        self._make_slider(right, "Hold Completed Image (seconds)", self.hold_var, 1.0, 15.0, 0.5, redraw=False)
-
+        # Pack bottom action bar first so it is never clipped on high-DPI screens
         bottom_box = tk.Frame(right, bg="#09090b")
-        bottom_box.pack(side=tk.BOTTOM, fill=tk.X)
+        bottom_box.pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0))
 
         self.status_lbl = tk.Label(
             bottom_box, text="Ready", bg="#09090b", fg="#a1a1aa",
-            font=("Segoe UI", 8), anchor="w", wraplength=300, justify="left"
+            font=("Segoe UI", 8), anchor="w", wraplength=310, justify="left"
         )
         self.status_lbl.pack(fill=tk.X, pady=(0, 4))
 
@@ -698,6 +634,74 @@ class WallpaperPictureSelectorApp:
             cursor="hand2"
         )
         self.apply_btn.pack(fill=tk.X)
+
+        tk.Label(
+            right, text="Wallpaper Studio", bg="#09090b", fg="#ffffff",
+            font=("Segoe UI Semibold", 16), anchor="w"
+        ).pack(fill=tk.X, pady=(0, 2))
+
+        tk.Label(
+            right, text="AI automatically isolates ONLY humans from any indoor or outdoor photo!",
+            bg="#09090b", fg="#a1a1aa", font=("Segoe UI", 9), wraplength=310, justify="left", anchor="w"
+        ).pack(fill=tk.X, pady=(0, 10))
+
+        self.choose_btn = tk.Button(
+            right,
+            text="📂  Choose Any Picture...",
+            command=self.choose_picture,
+            bg="#ffffff",
+            fg="#000000",
+            activebackground="#e4e4e7",
+            activeforeground="#000000",
+            font=("Segoe UI Semibold", 11),
+            relief=tk.FLAT,
+            pady=8,
+            cursor="hand2"
+        )
+        self.choose_btn.pack(fill=tk.X, pady=(0, 4))
+
+        self.file_name_lbl = tk.Label(
+            right, text="Current: Active Wallpaper Portrait", bg="#09090b", fg="#71717a",
+            font=("Segoe UI", 8), anchor="w"
+        )
+        self.file_name_lbl.pack(fill=tk.X, pady=(0, 8))
+
+        # Subject Capture Mode Radio Group
+        tk.Label(
+            right, text="SUBJECT CAPTURE MODE", bg="#09090b", fg="#a1a1aa",
+            font=("Segoe UI Semibold", 8), anchor="w"
+        ).pack(fill=tk.X, pady=(0, 2))
+
+        rb_style = dict(
+            bg="#09090b", fg="#e4e4e7", selectcolor="#18181b",
+            activebackground="#09090b", activeforeground="#ffffff",
+            font=("Segoe UI", 9), anchor="w", cursor="hand2"
+        )
+        tk.Radiobutton(
+            right, text="🧍 Capture Humans Only (AI Cutout)",
+            variable=self.capture_mode_var, value="humans", command=self._refresh_preview, **rb_style
+        ).pack(fill=tk.X)
+        tk.Radiobutton(
+            right, text="🎨 Remove Solid/White BG (Logos/Objects)",
+            variable=self.capture_mode_var, value="solid_bg", command=self._refresh_preview, **rb_style
+        ).pack(fill=tk.X)
+        tk.Radiobutton(
+            right, text="🖼️ Keep Full Picture",
+            variable=self.capture_mode_var, value="full", command=self._refresh_preview, **rb_style
+        ).pack(fill=tk.X, pady=(0, 4))
+
+        tk.Checkbutton(
+            right, text="Invert tones (negative)",
+            variable=self.invert_var, command=self._refresh_preview,
+            bg="#09090b", fg="#a1a1aa", selectcolor="#18181b",
+            activebackground="#09090b", activeforeground="#ffffff",
+            font=("Segoe UI", 8), anchor="w", cursor="hand2"
+        ).pack(fill=tk.X, pady=(0, 6))
+
+        self._make_slider(right, "Falling Balls Speed (0.2x slow – 3.0x fast)", self.fall_speed_var, 0.2, 3.0, 0.1, redraw=False)
+        self._make_slider(right, "White Ball Size (px)", self.ball_r_var, 1.0, 3.2, 0.1)
+        self._make_slider(right, "Dot Spacing (lower = more detail)", self.spacing_var, 2.8, 9.0, 0.2)
+        self._make_slider(right, "Hold Completed Image (seconds)", self.hold_var, 1.0, 15.0, 0.5, redraw=False)
 
     def _make_slider(self, parent, title, var, mn, mx, res, redraw=True):
         row = tk.Frame(parent, bg="#09090b")
@@ -772,6 +776,7 @@ class WallpaperPictureSelectorApp:
 
         ball_r = float(self.ball_r_var.get())
         spacing = float(self.spacing_var.get())
+        fall_spd = float(self.fall_speed_var.get())
         hold_s = float(self.hold_var.get())
         pil_copy = self.processed_pil.copy()
 
@@ -781,7 +786,7 @@ class WallpaperPictureSelectorApp:
         def worker():
             try:
                 out_mp4, applied = render_wallpaper_video_and_update(
-                    pil_copy, ball_r, spacing, hold_s, progress_cb=update_prog
+                    pil_copy, ball_r, spacing, hold_s, fall_speed=fall_spd, progress_cb=update_prog
                 )
                 def on_done():
                     self.is_rendering = False

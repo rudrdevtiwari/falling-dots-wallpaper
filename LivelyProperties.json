@@ -11,7 +11,6 @@
     "value": 0,
     "text": "Or Pick Built-in Artwork",
     "items": [
-      "My Portrait",
       "Moon & Wolf",
       "Deep Space Astronaut",
       "Cyber Ronin",
@@ -49,11 +48,11 @@
   },
   "fallSpeed": {
     "type": "slider",
-    "min": 0.5,
-    "max": 2.2,
+    "min": 0.2,
+    "max": 3.0,
     "step": 0.1,
     "value": 1.0,
-    "text": "Fall Speed"
+    "text": "Falling Balls Speed"
   },
   "hideOverlay": {
     "type": "checkbox",
